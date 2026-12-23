@@ -1,0 +1,50 @@
+{
+  "title": "Mission Architect",
+  "words": "Planetary slingshots",
+  "what": [
+    "Plan a real trip to Saturn by stealing speed from other planets.",
+    "Throw a ship and watch it fall back. Then borrow a push from Venus, line up five planets, and hit the brakes at Saturn.",
+    "After that, pick any launch year from 1970 to 2060 and design your own mission."
+  ],
+  "pictures": [
+    { "src": "shots/throw.jpg", "say": "Pull back from Earth and let go. It always falls back." },
+    { "src": "shots/borrow.jpg", "say": "Pass behind Venus and it pulls you along." },
+    { "src": "shots/line-up.jpg", "say": "Slide the dates until the planets are in the right place." },
+    { "src": "shots/brake.jpg", "say": "Hold to brake, right beside Saturn." },
+    { "src": "shots/years.jpg", "say": "Each dot is a way to Saturn that works." },
+    { "src": "shots/check.jpg", "say": "Our answers beside what NASA flew." }
+  ],
+  "use": [
+    "Drag back from Earth and let go.",
+    "Press Watch Cassini do it for the whole flight in about seventy seconds.",
+    "In Plan, tap a dot to fly it. Then slide its dates, search that year, or make a mission patch to share."
+  ],
+  "built": [
+    "The planets sit where NASA says they were, or will be, on each date.",
+    "For any two planets and dates, the engine finds the curve that joins them. At each planet it works out how far gravity can bend the path, and what the engine must do to fix the rest.",
+    "The search tries many dates and orders of planets, keeps the best, and slides each date until the fuel stops falling. About four thousand trips were found this way for the chart."
+  ],
+  "stack": [
+    { "name": "Plain JavaScript", "why": "all the flight maths, with no build step" },
+    { "name": "three.js", "why": "draws the planets, rings and ship" },
+    { "name": "Web Workers", "why": "search a whole year without freezing the page" },
+    { "name": "Python", "why": "squeezed NASA's planet tables into 196 KB" }
+  ],
+  "research": [
+    { "text": "Dates, heights and burns of the Cassini flight, used to check every answer", "source": "NASA JPL", "url": "https://descanso.jpl.nasa.gov/DPSummary/DESCANSO17_Cassini_RevA.pdf" },
+    { "text": "Planet positions (DE440) and the track Cassini really flew", "source": "NASA NAIF", "url": "https://naif.jpl.nasa.gov/naif/data.html" },
+    { "text": "A fast way to find the path between two planets", "source": "Dario Izzo, 2015", "url": "https://arxiv.org/abs/1403.2705" },
+    { "text": "How close the Voyagers passed to Jupiter and Saturn", "source": "NASA NSSDC", "url": "https://nssdc.gsfc.nasa.gov/planetary/voyager.html" }
+  ],
+  "limits": [
+    "Only one body pulls on the ship at a time, so these are first plans, not flight plans.",
+    "Close passes are the weak spot. Pioneer 11 passed Jupiter at 113,000 km and we get 88,000.",
+    "The chart shows good trips, not every trip that exists.",
+    "Planets are drawn much larger than life on the map."
+  ],
+  "know": [
+    "To get to Saturn, Cassini first fell towards the Sun.",
+    "Its engine gave 0.6 km/s on the way. Four planets gave 21.",
+    "Every push was paid for. Venus slowed down too, by far too little to ever measure."
+  ]
+}

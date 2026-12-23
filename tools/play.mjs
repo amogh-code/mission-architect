@@ -1,0 +1,30 @@
+// Plays the whole site in a real browser. Needs Playwright: PLAYWRIGHT=/path/to/playwright node tools/play.mjs [shots]
+import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright'), root = new URL('..', import.meta.url).pathname, shots = process.argv.includes('shots');
+const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', glb: 'model/gltf-binary', woff2: 'font/woff2' };
+const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = path.join(root, u === '/' ? 'index.html' : path.normalize(u)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] ?? 'text/plain' }); fs.createReadStream(f).pipe(r); });
+await new Promise(r => srv.listen(0, r)); const base = `http://localhost:${srv.address().port}/`;
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+async function play(name, opt, touch) {
+  const c = await b.newContext(opt), p = await c.newPage(), bad = []; p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/signature|ERR_|Failed to load/.test(m.text())) bad.push(m.text()); });
+  if (process.env.SIGNATURE) await p.route('https://amogh-code.github.io/signature.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(process.env.SIGNATURE) }));
+  const open = async q => { await p.goto('about:blank'); await p.goto(base + '?hold' + q); await p.waitForFunction(() => window.MA); await p.evaluate(() => MA.stage.ready); await p.waitForTimeout(300); };
+  const step = (n, dt = 0.05) => p.evaluate(([n, dt]) => { const d = MA.stage.draw; MA.stage.draw = () => {}; for (let i = 0; i < n; i++) MA.step(dt); MA.stage.draw = d; MA.stage.draw(); }, [n, dt]);
+  const say = () => p.textContent('#say'), read = () => p.innerText('#read'), snap = async f => { if (shots && !touch) { await p.evaluate(() => MA.stage.draw()); await p.screenshot({ path: `${root}shots/${f}.jpg`, type: 'jpeg', quality: 84 }); } }, ok = (v, w) => { assert.ok(v, `${name}: ${w}`); console.log('ok', name, w); };
+  const drag = async (x, y, X, Y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move((x + X) / 2, (y + Y) / 2); await p.mouse.move(X, Y); await step(2); };
+  await open(''); await step(30); await snap('throw');
+  const e = await p.evaluate(() => MA.stage.toScreen(MA.stage.balls.E.position.toArray())); await drag(e[0], e[1], e[0] + 150, e[1] - 90); await p.mouse.up(); await step(110); ok(/falls|fell/.test(await say()), 'a full throw falls back');
+  await p.evaluate(() => MA.go(1)); await step(20); const v = await p.evaluate(() => { const s = MA.stage; s.aim(); return s.toScreen([0, 0, 0]); }), R = touch ? 88 : 215; await drag(v[0] + 40, v[1], v[0] - R, v[1]); await p.mouse.up(); await step(12); ok(/\+3/.test(await read()), 'passing behind Venus gives speed'); await snap('borrow');
+  await drag(v[0] + 40, v[1], v[0] + 6, v[1]); await p.mouse.up(); ok(/Too close/.test(await say()), 'aiming at the middle crashes');
+  await p.evaluate(() => MA.go(2)); await step(60); ok(/km\/s/.test(await read()), 'fuel is shown'); await snap('line-up'); await p.click('text=Let it settle'); await p.waitForFunction(() => /Cassini/.test(document.querySelector('#say').textContent), null, { timeout: 15000 }); ok(true, 'the route settles on Cassini');
+  await p.evaluate(() => MA.go(3)); await step(60); await p.mouse.move(v[0], v[1] + 150); let burn = false; for (let i = 0; i < 60 && /brakes/.test(await say()); i++) { if (i === 5) { await p.mouse.down(); burn = true; } if (i === 14) { await p.mouse.up(); await snap('brake'); } await step(8); } ok(burn && /orbit|Captured/.test(await say()), `braking beside Saturn works (${await say()} ${(await read()).split('\n')[0]})`);
+  await p.evaluate(() => MA.go(4)); await p.waitForTimeout(500); await step(60); await snap('years'); const c0 = await p.locator('#years canvas').boundingBox(); await p.mouse.click(c0.x + c0.width * 0.64, c0.y + c0.height * 0.4); await step(330); ok(/tonnes/.test(await read()), 'a dot opens as a trip'); await snap('plan');
+  await p.click('text=Make a patch'); await p.waitForTimeout(200); const link = await p.evaluate(async () => (await import('./js/patch.js')).patch.link()); await p.click('#patch >> text=Close'); const kg = (await read()).split('\n')[0];
+  await p.click('text=Search this year'); await p.waitForFunction(() => /ways found/.test(document.querySelector('#say').textContent), null, { timeout: 60000 }); ok(true, 'the live search finds trips');
+  await open(link.slice(link.indexOf('#'))); await p.waitForTimeout(500); await step(5); ok((await read()).split('\n')[0] === kg, `a shared link opens the same trip (${kg})`);
+  await p.evaluate(() => MA.play()); await step(1700); ok(!(await p.evaluate(() => MA.film.on)), 'the film plays to its end');
+  await p.evaluate(() => MA.go(5)); await p.waitForTimeout(400); ok(/71\.2/.test(await p.innerText('.bends')), 'the check shows the bends'); await p.click('#blind'); await p.waitForSelector('#found table', { timeout: 30000 }); ok(/1999/.test(await p.innerText('#found')), 'the blind search answers'); await p.evaluate(() => document.querySelector('#check').scrollTo(0, 0)); await snap('check');
+  ok(await p.evaluate(() => document.querySelector('#check').scrollWidth <= innerWidth), 'nothing runs off the side'); assert.deepEqual(bad, [], name); await c.close();
+}
+const run = await Promise.allSettled([play('desktop', { viewport: { width: 1440, height: 900 } }), play('phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, true)]);
+await b.close(); srv.close(); for (const r of run) if (r.status === 'rejected') { console.error(r.reason.message); process.exitCode = 1; }

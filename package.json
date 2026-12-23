@@ -1,0 +1,6 @@
+{
+  "name": "mission-architect",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "play": "node tools/play.mjs" }
+}
