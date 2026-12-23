@@ -64,3 +64,7 @@ Run it: `npx serve .` No build step. Test it: `npm test`. Play the whole site by
 - NASA Launch Services Program performance table, July 2021
 - Pictures: NASA Blue Marble, PIA07782, PIA08389, PIA11141, PIA23791, PIA00407. Ship: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources). NASA did not make or approve this.
 - [three.js](https://threejs.org) (MIT) and the [Jost](https://indestructibletype.com/Jost.html) typeface (OFL). Licences are next to the files.
+
+## The start page
+
+`index.html` is the start page: what this is, how to use it, then Start. The project itself is `play.html` beside it. The start page is written by [`start/make.mjs`](https://github.com/amogh-code/amogh-code.github.io/tree/main/start) in the home page repo, so change it there. Links with a `?` or `#` skip straight to `play.html`.
